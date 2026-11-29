@@ -44,8 +44,11 @@ app.use(express.json());
 app.use(authRoutes);
 app.use(balanceRoutes);
 
-// Documentação: Swagger UI em /docs e o spec em /docs/openapi.json
-app.use(docsRoutes);
+// Documentação: Swagger UI em /docs e o spec em /docs/openapi.json.
+// Em produção fica desligada: o mapa completo da API não precisa estar à mostra.
+if (environment.nodeEnv !== 'production') {
+  app.use(docsRoutes);
+}
 
 // Rota inexistente
 app.use(notFoundHandler);

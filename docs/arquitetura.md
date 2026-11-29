@@ -47,7 +47,7 @@ A ordem importa: cada etapa só vê o que passou pelas anteriores.
 6. Limite de requisições: um para `/auth` e outro para o resto.
 7. `express.json()`: lê o corpo. JSON malformado vira erro 400 no `errorHandler`.
 8. Rotas de autenticação e de lançamentos.
-9. Documentação (`/docs` e `/docs/openapi.json`).
+9. Documentação (`/docs` e `/docs/openapi.json`), só fora de produção.
 10. `notFoundHandler`: qualquer outro caminho responde 404 em JSON.
 11. `errorHandler`: converte erros no formato padrão (veja [Erros](erros.md)).
 

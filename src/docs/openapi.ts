@@ -95,7 +95,7 @@ export const openApiSpec: OpenApiSpec = {
         tags: ['Autenticação'],
         summary: 'Entra com o idToken do Google',
         description:
-          'Verifica o `idToken` do Google (audiência = `GOOGLE_CLIENT_ID`), cria ou atualiza o usuário pelo e-mail e devolve o token de acesso (1 h) e o refresh token (15 dias). Recusa e-mail não verificado.',
+          'Verifica o `idToken` do Google (audiência = `GOOGLE_CLIENT_ID`), cria ou atualiza o usuário pela conta Google (`sub`) e devolve o token de acesso (15 min) e o refresh token (15 dias). Recusa e-mail não verificado.',
         requestBody: {
           required: true,
           ...json(ref('LoginBody'), { googleToken: '<idToken do Google>' }),
@@ -104,7 +104,7 @@ export const openApiSpec: OpenApiSpec = {
           200: { description: 'Tokens gerados', ...json(ref('Tokens')) },
           400: respRef('BadRequest'),
           401: error(
-            'idToken recusado, sem e-mail/nome ou e-mail não verificado',
+            'idToken recusado, sem sub/e-mail/nome ou e-mail não verificado',
             errorExample(401, 'AuthError', ERROR_MESSAGES.INVALID_ACCESS),
           ),
           429: respRef('TooManyRequests'),
@@ -116,7 +116,7 @@ export const openApiSpec: OpenApiSpec = {
         tags: ['Autenticação'],
         summary: 'Troca o refresh token por tokens novos',
         description:
-          'O refresh token é de uso único: a resposta traz um par novo e o antigo deixa de valer. Um refresh inválido também revoga a sessão.',
+          'O refresh token é de uso único: a resposta traz um par novo e o antigo deixa de valer. Um refresh inválido também revoga a sessão, e reusar um refresh token que já foi trocado (possível roubo) derruba a sessão inteira: só um novo login entra de novo.',
         requestBody: {
           required: true,
           ...json(ref('RefreshBody'), { refreshToken: '<refresh token>' }),
@@ -337,7 +337,10 @@ export const openApiSpec: OpenApiSpec = {
         type: 'object',
         required: ['token', 'refreshToken'],
         properties: {
-          token: { type: 'string', description: 'JWT de acesso, vale 1 hora' },
+          token: {
+            type: 'string',
+            description: 'JWT de acesso, vale 15 minutos',
+          },
           refreshToken: {
             type: 'string',
             description: 'JWT de refresh, vale 15 dias e é de uso único',

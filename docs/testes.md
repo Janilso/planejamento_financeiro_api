@@ -24,7 +24,7 @@ Vitest + supertest, com um **MongoDB em memória** (`mongodb-memory-server`). A 
 
 | Arquivo | Cobre |
 |---|---|
-| `auth.test.ts` | Login, refresh, logout, `Bearer`, hash do refresh, `email_verified`, refresh token recusado como token de acesso |
+| `auth.test.ts` | Login, refresh, logout, `Bearer`, hash do refresh, `email_verified`, refresh token recusado como token de acesso, login pelo `sub` da conta Google, validade do token de acesso, rotação e reuso do refresh token |
 | `balances.test.ts` | Criação, parcelas, centavos, fuso, agrupamento, nome único e de até 30 caracteres, `userId` do corpo ignorado |
 | `compression.test.ts` | Resposta em gzip com `Accept-Encoding: gzip` e sem compressão com `identity` |
 | `balances-edit.test.ts` | Edição, realizado por parcela, exclusões, `totalValue`, isolamento entre usuários |
@@ -34,10 +34,11 @@ Vitest + supertest, com um **MongoDB em memória** (`mongodb-memory-server`). A 
 | `environment.test.ts` | Validação das variáveis e padrões, segredos curtos ou iguais |
 | `mapErrorMongo.test.ts` | Tradução dos erros do Mongoose |
 | `migrations.test.ts` | Migração de índices, incluindo a CLI em dry-run |
-| `models.test.ts` | Schemas do Mongoose |
+| `models.test.ts` | Schemas do Mongoose, `googleSub` único e e-mail repetível entre contas |
 | `security.test.ts` / `rate-limit.test.ts` | Cabeçalhos do helmet / limite de login |
 | `logger.test.ts` | Token oculto nos logs |
 | `docs.test.ts` | Spec válido, cobertura das rotas, contrato das respostas, Swagger e `token:dev` |
+| `docs-production.test.ts` | Em produção, `/docs` e `/docs/openapi.json` respondem 404 e o resto da API segue no ar |
 
 ## Desempenho do GET /balances
 

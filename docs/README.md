@@ -2,7 +2,7 @@
 
 API do app [Planejamento Financeiro](https://github.com/Janilso/planejamento_financeiro): login com a conta Google e lançamentos de ganhos e gastos, à vista ou parcelados, agrupados por mês.
 
-- **Contrato das rotas:** Swagger em `http://localhost:8080/docs` com a API rodando (o link aparece no terminal ao subir), ou o JSON em `/docs/openapi.json`. O spec fica em [`src/docs/openapi.ts`](../src/docs/openapi.ts).
+- **Contrato das rotas:** Swagger em `http://localhost:8080/docs` com a API rodando fora de produção (o link aparece no terminal ao subir), ou o JSON em `/docs/openapi.json`. O spec fica em [`src/docs/openapi.ts`](../src/docs/openapi.ts).
 - **Como rodar:** [README do projeto](../README.md).
 
 ## Índice
