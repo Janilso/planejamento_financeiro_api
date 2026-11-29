@@ -90,7 +90,9 @@ class AuthService {
     const token = tokenConfig.generateToken(
       payloadToken,
       environment.jwtSecretKey,
-      '1h',
+      // Curto de propósito: a API não revoga o token de acesso, então ele vale
+      // até vencer mesmo depois do logout. O app renova sozinho no 403.
+      '15m',
     );
     const refreshToken = tokenConfig.generateToken(
       payloadToken,

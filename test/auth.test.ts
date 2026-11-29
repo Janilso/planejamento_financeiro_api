@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TokenPayload } from 'google-auth-library';
 import { UserModel } from '../src/models';
 import { api, balancePayload, makeToken, mockGoogle } from './helpers';
@@ -233,6 +233,26 @@ describe('contrato de autenticação', () => {
       .set('Authorization', makeToken('user-a'));
 
     expect(res.status).toBe(200);
+  });
+
+  describe('validade do token de acesso', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('vale até 15 minutos e depois responde 403', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] }); // só o Date; os timers do driver do MongoDB continuam reais
+      const { body } = await loginAna();
+      const auth = `Bearer ${body.token}`;
+
+      vi.setSystemTime(Date.now() + 14 * 60 * 1000);
+      const aos14 = await api.get('/balances').set('Authorization', auth);
+      vi.setSystemTime(Date.now() + 2 * 60 * 1000);
+      const aos16 = await api.get('/balances').set('Authorization', auth);
+
+      expect(aos14.status).toBe(200);
+      expect(aos16.status).toBe(403);
+    });
   });
 
   it('refresh token não vale como token de acesso', async () => {

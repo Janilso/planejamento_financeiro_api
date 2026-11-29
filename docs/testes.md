@@ -24,7 +24,7 @@ Vitest + supertest, com um **MongoDB em memória** (`mongodb-memory-server`). A 
 
 | Arquivo | Cobre |
 |---|---|
-| `auth.test.ts` | Login, refresh, logout, `Bearer`, hash do refresh, `email_verified`, refresh token recusado como token de acesso, login pelo `sub` da conta Google |
+| `auth.test.ts` | Login, refresh, logout, `Bearer`, hash do refresh, `email_verified`, refresh token recusado como token de acesso, login pelo `sub` da conta Google, validade do token de acesso |
 | `balances.test.ts` | Criação, parcelas, centavos, fuso, agrupamento, nome único e de até 30 caracteres, `userId` do corpo ignorado |
 | `compression.test.ts` | Resposta em gzip com `Accept-Encoding: gzip` e sem compressão com `identity` |
 | `balances-edit.test.ts` | Edição, realizado por parcela, exclusões, `totalValue`, isolamento entre usuários |

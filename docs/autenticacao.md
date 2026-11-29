@@ -16,7 +16,7 @@ sequenceDiagram
     API->>Google: verifyIdToken (aud = GOOGLE_CLIENT_ID)
     API->>DB: cria ou atualiza o usuário pelo sub da conta Google
     API->>DB: grava sha256(refreshToken)
-    API-->>App: 200 { token (1 h), refreshToken (15 dias) }
+    API-->>App: 200 { token (15 min), refreshToken (15 dias) }
     App->>API: GET /balances (Authorization: Bearer token)
     Note over App,API: token vencido → 403
     App->>API: POST /auth/refresh { refreshToken }
@@ -38,11 +38,12 @@ sequenceDiagram
 
 | Token | Segredo | Validade | Payload |
 |---|---|---|---|
-| Acesso | `JWT_SECRET_KEY` | 1 hora | `{ id }` (id do usuário) |
+| Acesso | `JWT_SECRET_KEY` | 15 minutos | `{ id }` (id do usuário) |
 | Refresh | `JWT_REFRESH_SECRET_KEY` | 15 dias | `{ id }` |
 
 - **Envio:** `Authorization: Bearer <token>`. O token cru, sem `Bearer`, também é aceito, por compatibilidade (`src/middlewares/auth.middleware.ts`).
 - **Sem header → 401; token inválido ou vencido → 403.** O app trata os dois chamando o refresh.
+- **Por que 15 minutos:** a API não consulta o banco a cada requisição, então não revoga o token de acesso: depois do logout, ele continua valendo até vencer. Quanto mais curto, menor a janela de um token copiado. O custo é uma renovação silenciosa (`/auth/refresh`) a cada 15 minutos de uso, que o app já faz sozinho.
 - **Segredos:** os dois têm o mesmo payload, então só o segredo separa um token do outro. A API não sobe com um segredo de menos de 32 caracteres nem com os dois iguais (`loadEnvironment`): com o mesmo segredo, o refresh token valeria como token de acesso por 15 dias.
 
 ## Refresh e revogação (`AuthService.refresh` e `logout`)
