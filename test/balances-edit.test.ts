@@ -177,6 +177,23 @@ describe('PATCH /balances/:id/installments/:installment', () => {
     expect(naoNumero.status).toBe(400);
     expect(naoNumero.body.errors[0].field).toBe('installment');
   });
+
+  it('parcela de outro usuário responde 404 e não muda', async () => {
+    const { _id } = await create(tokenA, notebook3x);
+
+    const res = await api
+      .patch(`/balances/${_id}/installments/2`)
+      .set('Authorization', tokenB)
+      .send({ realized: true });
+
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Lançamento não encontrado');
+    expect((await itemsOf(tokenA, 'Notebook')).map((i) => i.realized)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
 });
 
 describe('DELETE /balances', () => {
@@ -217,6 +234,19 @@ describe('DELETE /balances', () => {
       .delete(`/balances/${_id}/installments/3`)
       .set('Authorization', tokenA);
     expect(await BalanceModel.countDocuments()).toBe(0);
+  });
+
+  it('DELETE da parcela de outro usuário responde 404 e mantém a parcela', async () => {
+    const { _id } = await create(tokenA, notebook3x);
+
+    const res = await api
+      .delete(`/balances/${_id}/installments/2`)
+      .set('Authorization', tokenB);
+
+    expect(res.status).toBe(404);
+    expect(
+      (await itemsOf(tokenA, 'Notebook')).map((i) => i.installment),
+    ).toEqual([1, 2, 3]);
   });
 });
 
