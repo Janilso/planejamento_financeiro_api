@@ -8,8 +8,8 @@ Validadas na subida por `loadEnvironment` (`src/config/environment.config.ts`). 
 |---|---|---|---|
 | `MONGO_URI` | sim | — | Conexão com o MongoDB |
 | `GOOGLE_CLIENT_ID` | sim | — | Audiência (`aud`) do `idToken`: o *Web client* do Firebase |
-| `JWT_SECRET_KEY` | sim | — | Segredo do token de acesso |
-| `JWT_REFRESH_SECRET_KEY` | sim | — | Segredo do refresh token (diferente do anterior) |
+| `JWT_SECRET_KEY` | sim | — | Segredo do token de acesso, com 32 caracteres ou mais |
+| `JWT_REFRESH_SECRET_KEY` | sim | — | Segredo do refresh token, com 32 caracteres ou mais e diferente do anterior |
 | `PORT` | não | 8080 | Porta |
 | `NODE_ENV` | não | `development` | Ambiente; `production` bloqueia o `token:dev` |
 | `RATE_LIMIT_AUTH_MAX` | não | 20 | Requisições por IP a cada 15 min em `/auth` |
@@ -25,6 +25,7 @@ O `.env` nunca é versionado. Nos testes, o `vitest.config.mts` define todas as 
 - **Limite de requisições** (`src/middlewares/rateLimit.middleware.ts`): janela de 15 minutos por IP; um limite para `/auth` e outro para o resto. A resposta é 429 `RateLimitError`, com os cabeçalhos `RateLimit` (draft-8).
 - **`TRUST_PROXY`:** atrás de um proxy ou balanceador, use o número de proxies (normalmente 1). Com 0, o limite conta o IP do proxy, e todos os usuários dividem o mesmo limite.
 - **Refresh token** guardado só como hash; veja [Autenticação](autenticacao.md).
+- **Segredos dos tokens:** a subida recusa segredo com menos de 32 caracteres ou os dois iguais. Gere cada um com `openssl rand -base64 48`; trocar os segredos derruba as sessões, e todo mundo entra de novo.
 - **Abuso de recursos:** nome com até 30 caracteres e teto de 20.000 itens por usuário (422 `LimitError`), para um usuário não conseguir encher o banco nem travar a API com um `GET /balances` gigante. Veja [Lançamentos](lancamentos.md).
 
 ## Logs

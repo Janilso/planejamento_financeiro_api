@@ -22,7 +22,7 @@ Para desenvolver sem Atlas, use um MongoDB local: `npm run db:local` sobe o banc
 |---|---|---|
 | `MONGO_URI` | sim | Conexão com o MongoDB |
 | `GOOGLE_CLIENT_ID` | sim | Audiência (`aud`) esperada no `idToken` do app: o *Web client* do projeto Firebase |
-| `JWT_SECRET_KEY` e `JWT_REFRESH_SECRET_KEY` | sim | Segredos do token de acesso e do refresh token. Use valores longos e diferentes |
+| `JWT_SECRET_KEY` e `JWT_REFRESH_SECRET_KEY` | sim | Segredos do token de acesso e do refresh token: 32 caracteres ou mais e diferentes entre si, senão a API não sobe. Gere cada um com `openssl rand -base64 48` |
 | `PORT` | não (8080) | Porta do servidor |
 | `NODE_ENV` | não (`development`) | Ambiente |
 | `RATE_LIMIT_AUTH_MAX` | não (20) | Requisições por IP a cada 15 minutos em `/auth` |

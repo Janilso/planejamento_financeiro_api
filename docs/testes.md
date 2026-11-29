@@ -11,7 +11,7 @@ Vitest + supertest, com um **MongoDB em memória** (`mongodb-memory-server`). A 
 
 | Arquivo | Papel |
 |---|---|
-| `vitest.config.mts` | Variáveis de ambiente dos testes: segredos falsos, `MONGO_URI` que nunca conecta, limites altos, `LOG_LEVEL=silent` e `TZ=UTC` |
+| `vitest.config.mts` | Variáveis de ambiente dos testes: segredos falsos (com 32+ caracteres e diferentes, como a subida exige), `MONGO_URI` que nunca conecta, limites altos, `LOG_LEVEL=silent` e `TZ=UTC` |
 | `test/global-setup.ts` | Sobe um MongoDB em memória por execução e passa a URI com `provide('mongoUri')` |
 | `test/setup.ts` | Por arquivo: conecta num banco com nome aleatório, cria os índices, **limpa as coleções antes de cada teste** e apaga o banco no fim |
 | `test/helpers.ts` | `api` (supertest), `makeToken(userId)`, `mockGoogle(payload)`, `balancePayload(overrides)` e `expectMatchesSpec(res, method, path)` |
@@ -31,7 +31,7 @@ Vitest + supertest, com um **MongoDB em memória** (`mongodb-memory-server`). A 
 | `item-limit.test.ts` | Teto de itens por usuário: até o teto, além dele, de cada usuário e na edição |
 | `dateToMonthYear.test.ts` | Chave do mês no fuso de São Paulo, inclusive no antigo horário de verão |
 | `errors.test.ts` | JSON malformado e rota inexistente |
-| `environment.test.ts` | Validação das variáveis e padrões |
+| `environment.test.ts` | Validação das variáveis e padrões, segredos curtos ou iguais |
 | `mapErrorMongo.test.ts` | Tradução dos erros do Mongoose |
 | `migrations.test.ts` | Migração de índices, incluindo a CLI em dry-run |
 | `models.test.ts` | Schemas do Mongoose |
