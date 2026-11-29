@@ -167,6 +167,16 @@ describe('contrato de autenticação', () => {
     expect(res.status).toBe(200);
   });
 
+  it('refresh token não vale como token de acesso', async () => {
+    const { body } = await loginAna();
+
+    const res = await api
+      .get('/balances')
+      .set('Authorization', `Bearer ${body.refreshToken}`);
+
+    expect(res.status).toBe(403);
+  });
+
   it('login com email_verified false responde 401', async () => {
     mockGoogle({ ...ana, email_verified: false });
 

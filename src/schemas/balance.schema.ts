@@ -1,7 +1,13 @@
 import z from 'zod';
 import { ERROR_MESSAGES } from '../utils';
 
-const name = z.string().trim().min(1, 'Parâmetro obrigatório.');
+// O mesmo limite do formulário do app. Sem ele, o nome (repetido em cada
+// parcela) deixava um único POST gravar uns 3 MB.
+const name = z
+  .string()
+  .trim()
+  .min(1, 'Parâmetro obrigatório.')
+  .max(30, ERROR_MESSAGES.NAME_TOO_LONG);
 const value = z
   .number()
   // abort: abaixo de um centavo, só a mensagem de valor mínimo.

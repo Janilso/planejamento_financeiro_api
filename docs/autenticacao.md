@@ -41,6 +41,7 @@ sequenceDiagram
 
 - **Envio:** `Authorization: Bearer <token>`. O token cru, sem `Bearer`, também é aceito, por compatibilidade (`src/middlewares/auth.middleware.ts`).
 - **Sem header → 401; token inválido ou vencido → 403.** O app trata os dois chamando o refresh.
+- **Segredos:** os dois têm o mesmo payload, então só o segredo separa um token do outro. A API não sobe com um segredo de menos de 32 caracteres nem com os dois iguais (`loadEnvironment`): com o mesmo segredo, o refresh token valeria como token de acesso por 15 dias.
 
 ## Refresh e revogação (`AuthService.refresh` e `logout`)
 

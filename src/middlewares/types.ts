@@ -4,4 +4,5 @@ export type NameError =
   | 'InternalServerError'
   | 'DatabaseError'
   | 'NotFoundError'
-  | 'RateLimitError';
+  | 'RateLimitError'
+  | 'LimitError';

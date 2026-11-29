@@ -1,3 +1,5 @@
+import { MAX_ITEMS_PER_USER } from './limits';
+
 export const ERROR_MESSAGES = {
   INVALID_ACCESS: 'Acesso não autorizado',
   INVALID_CREDENTIALS: 'Credenciais inválidas',
@@ -25,4 +27,6 @@ export const ERROR_MESSAGES = {
   TWO_DECIMALS: 'Use no máximo 2 casas decimais.',
   MIN_PER_INSTALLMENT: 'Valor mínimo de R$ 0,01 por parcela.',
   REALIZED_BY_INSTALLMENT: 'Em parcelados, marque o realizado em cada parcela.',
+  NAME_TOO_LONG: 'Nome deve ter no máximo 30 caracteres.',
+  ITEM_LIMIT: `Você chegou ao limite de ${MAX_ITEMS_PER_USER.toLocaleString('pt-BR')} itens (cada parcela conta como um). Exclua lançamentos antigos para liberar espaço.`,
 };

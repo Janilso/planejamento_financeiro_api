@@ -26,6 +26,7 @@ Definidos em `NameError` (`src/middlewares/types.ts`):
 | `NotFoundError` | Rota inexistente, lançamento ou parcela que não existe (ou é de outro usuário) |
 | `DatabaseError` | Erros do MongoDB: id malformado, nome repetido, rede |
 | `RateLimitError` | Limite de requisições atingido |
+| `LimitError` | O lançamento passaria do teto de itens do usuário (veja [Lançamentos](lancamentos.md)) |
 | `InternalServerError` | Qualquer erro não previsto |
 
 ## Como um erro vira resposta
@@ -61,5 +62,6 @@ Todas em pt-BR:
 | 403 | Token de acesso inválido ou expirado |
 | 404 | Rota inexistente; lançamento ou parcela inexistente ou de outro usuário |
 | 409 | Nome repetido para o mesmo usuário |
+| 422 | Passaria do teto de 20.000 itens por usuário |
 | 429 | Limite de requisições |
 | 500 / 503 | Erro inesperado / banco fora do ar |

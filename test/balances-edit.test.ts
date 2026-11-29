@@ -136,6 +136,21 @@ describe('PATCH /balances/:id', () => {
 
     expect(res.status).toBe(409);
   });
+
+  it('PATCH recusa nome com mais de 30 caracteres', async () => {
+    const { _id } = await create(tokenA);
+
+    const res = await api
+      .patch(`/balances/${_id}`)
+      .set('Authorization', tokenA)
+      .send({ name: 'a'.repeat(31) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([
+      { field: 'name', message: 'Nome deve ter no máximo 30 caracteres.' },
+    ]);
+    expect(await itemsOf(tokenA, 'Aluguel')).toHaveLength(1);
+  });
 });
 
 describe('PATCH /balances/:id/installments/:installment', () => {
@@ -161,6 +176,23 @@ describe('PATCH /balances/:id/installments/:installment', () => {
     expect(foraDoTotal.status).toBe(404);
     expect(naoNumero.status).toBe(400);
     expect(naoNumero.body.errors[0].field).toBe('installment');
+  });
+
+  it('parcela de outro usuário responde 404 e não muda', async () => {
+    const { _id } = await create(tokenA, notebook3x);
+
+    const res = await api
+      .patch(`/balances/${_id}/installments/2`)
+      .set('Authorization', tokenB)
+      .send({ realized: true });
+
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Lançamento não encontrado');
+    expect((await itemsOf(tokenA, 'Notebook')).map((i) => i.realized)).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 });
 
@@ -202,6 +234,19 @@ describe('DELETE /balances', () => {
       .delete(`/balances/${_id}/installments/3`)
       .set('Authorization', tokenA);
     expect(await BalanceModel.countDocuments()).toBe(0);
+  });
+
+  it('DELETE da parcela de outro usuário responde 404 e mantém a parcela', async () => {
+    const { _id } = await create(tokenA, notebook3x);
+
+    const res = await api
+      .delete(`/balances/${_id}/installments/2`)
+      .set('Authorization', tokenB);
+
+    expect(res.status).toBe(404);
+    expect(
+      (await itemsOf(tokenA, 'Notebook')).map((i) => i.installment),
+    ).toEqual([1, 2, 3]);
   });
 });
 

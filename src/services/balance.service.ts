@@ -6,7 +6,12 @@ import { tz } from '@date-fns/tz';
 import { addMonths } from 'date-fns';
 import { BalanceChanges, GetBalanceResponse, GetBalancesType } from './types';
 import { BalanceLean } from '../models/balance.model';
-import { APP_TIME_ZONE, dateToMonthYear, ERROR_MESSAGES } from '../utils';
+import {
+  APP_TIME_ZONE,
+  dateToMonthYear,
+  ERROR_MESSAGES,
+  MAX_ITEMS_PER_USER,
+} from '../utils';
 
 class BalanceService {
   constructor(private readonly balanceModel: Model<BalanceDocument>) {}
@@ -16,6 +21,10 @@ class BalanceService {
       this.assertCentsPerInstallment(
         balance.value,
         balance?.totalInstallments ?? 0,
+      );
+      await this.assertItemLimit(
+        userId,
+        Math.max(balance?.totalInstallments ?? 0, 1),
       );
       const balanceCreated = await this.balanceModel.create({
         userId,
@@ -39,9 +48,8 @@ class BalanceService {
       const balancesLean = await this.balanceModel
         .find({ userId })
         .lean<BalanceLean[]>();
-      const balances = balancesLean.reduce<GetBalancesType[]>(
-        (acc, balance) => [...acc, ...this.factoryGetBalanceResponse(balance)],
-        [],
+      const balances = balancesLean.flatMap((balance) =>
+        this.factoryGetBalanceResponse(balance),
       );
       const response = this.generateListInstallmentsByUser(balances);
       return response;
@@ -53,6 +61,7 @@ class BalanceService {
   async update(userId: string, id: string, changes: BalanceChanges) {
     try {
       const balance = await this.findOwned(userId, id);
+      const itemsBefore = this.countItems(balance);
       const nextTotal = changes.totalInstallments ?? balance.totalInstallments;
       // Em parcelado, o realizado é de cada parcela (rota da parcela).
       if (changes.realized !== undefined && nextTotal > 1) {
@@ -111,6 +120,10 @@ class BalanceService {
         }
       }
 
+      await this.assertItemLimit(
+        userId,
+        this.countItems(balance) - itemsBefore,
+      );
       balance.updatedAt = new Date().toISOString();
       return await balance.save();
     } catch (error) {
@@ -198,6 +211,44 @@ class BalanceService {
     });
   }
 
+  // Quantos itens o lançamento põe no GET /balances: cada parcela, ou 1 à vista.
+  private countItems(
+    balance: Pick<BalanceType, 'totalInstallments' | 'listInstallments'>,
+  ) {
+    return balance.totalInstallments > 1
+      ? (balance.listInstallments?.length ?? 0)
+      : 1;
+  }
+
+  // Recusa o que levaria o usuário além do teto de itens. Contar e gravar não
+  // é atômico: requisições simultâneas podem passar um pouco do teto, o que
+  // não muda o pior caso de forma relevante.
+  private async assertItemLimit(userId: string, added: number) {
+    if (added <= 0) return;
+    const [total] = await this.balanceModel.aggregate<{ items: number }>([
+      { $match: { userId } },
+      {
+        $group: {
+          _id: null,
+          items: {
+            $sum: {
+              $cond: [
+                { $gt: ['$totalInstallments', 1] },
+                { $size: { $ifNull: ['$listInstallments', []] } },
+                1,
+              ],
+            },
+          },
+        },
+      },
+    ]);
+    if ((total?.items ?? 0) + added > MAX_ITEMS_PER_USER) {
+      throw new AppError(422, ERROR_MESSAGES.ITEM_LIMIT, {
+        name: 'LimitError',
+      });
+    }
+  }
+
   // Só encontra lançamentos do próprio usuário; o de outro usuário vira 404.
   private async findOwned(userId: string, id: string) {
     const balance = await this.balanceModel.findOne({ _id: id, userId });
@@ -251,27 +302,20 @@ class BalanceService {
     return [];
   }
 
+  // Agrupa por mês numa passada só. Copiar o acumulador a cada item (spread
+  // dentro do reduce) custava o tamanho do mapa de meses por item: com os
+  // meses espalhados, 30 mil itens travavam a API por 8 segundos.
   private generateListInstallmentsByUser(
     balances: GetBalancesType[],
   ): GetBalanceResponse {
-    return balances.reduce<GetBalanceResponse>((acc, balance) => {
+    const response: GetBalanceResponse = {};
+    for (const balance of balances) {
       const monthYear = dateToMonthYear(balance.date).toLocaleUpperCase();
-
-      const accGains = acc[monthYear]?.gains ?? [];
-      const accExpenses = acc[monthYear]?.expenses ?? [];
-
-      return {
-        ...acc,
-        [monthYear]: {
-          ...acc[monthYear],
-          gains: balance.type === 'gains' ? [...accGains, balance] : accGains,
-          expenses:
-            balance.type === 'expenses'
-              ? [...accExpenses, balance]
-              : accExpenses,
-        },
-      };
-    }, {});
+      const month = (response[monthYear] ??= { gains: [], expenses: [] });
+      if (balance.type === 'gains') month.gains.push(balance);
+      if (balance.type === 'expenses') month.expenses.push(balance);
+    }
+    return response;
   }
 
   private factoryGetBalanceResponse(balance: BalanceLean): GetBalancesType[] {

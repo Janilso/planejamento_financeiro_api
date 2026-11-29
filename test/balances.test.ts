@@ -183,6 +183,22 @@ describe('nome do lançamento', () => {
       { field: 'name', message: 'Parâmetro obrigatório.' },
     ]);
   });
+
+  it('aceita nome de 30 caracteres, sem contar os espaços das pontas', async () => {
+    const res = await createBalance(tokenA, { name: `  ${'a'.repeat(30)} ` });
+
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe('a'.repeat(30));
+  });
+
+  it('recusa nome com mais de 30 caracteres', async () => {
+    const res = await createBalance(tokenA, { name: 'a'.repeat(31) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([
+      { field: 'name', message: 'Nome deve ter no máximo 30 caracteres.' },
+    ]);
+  });
 });
 
 describe('contrato do POST /balances', () => {
@@ -199,6 +215,15 @@ describe('contrato do POST /balances', () => {
     expect(
       res.body.listInstallments.map((i: Installment) => i.realized),
     ).toEqual([false, false, false]);
+  });
+
+  it('ignora userId no corpo e grava no usuário do token', async () => {
+    const res = await createBalance(tokenA, { userId: 'user-b' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.userId).toBe('user-a');
+    const deB = await api.get('/balances').set('Authorization', tokenB);
+    expect(deB.body).toEqual({});
   });
 
   it('aceita valor menor que 1', async () => {
