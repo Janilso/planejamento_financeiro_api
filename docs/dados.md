@@ -6,8 +6,9 @@ Os models ficam em `src/models/`. A conexão usa `MONGO_URI` (`src/config/databa
 
 | Campo | Tipo | Observação |
 |---|---|---|
+| `googleSub` | string | Obrigatório e **único**; o `sub` da conta Google, a chave do login |
 | `name` | string | Obrigatório, do Google |
-| `email` | string | Obrigatório e **único**; é a chave do login |
+| `email` | string | Obrigatório, do Google. **Não é único**: acompanha a conta e pode se repetir entre contas diferentes |
 | `picture` | string | Foto do Google |
 | `refreshTokenHash` | string | sha256 do refresh token atual; vazio = sem sessão |
 
@@ -32,10 +33,12 @@ Cada item de `listInstallments` tem `name`, `value` (da parcela), `realized`, `i
 
 | Coleção | Índice | Para quê |
 |---|---|---|
-| `users` | `email` único | Um usuário por e-mail |
+| `users` | `googleSub` único | Um usuário por conta Google |
 | `balances` | `{ userId: 1, name: 1 }` único | Nome único por usuário. Um nome repetido gera erro 11000, que vira 409 |
 
 O Mongoose cria os índices do schema ao conectar (`autoIndex`), mas **nunca remove** os que saíram do schema.
+
+**Banco anterior à identificação pelo `sub`:** ele ainda tem o índice único `email_1` em `users`, que o Mongoose não remove, e dois usuários com o mesmo e-mail passariam a dar 409 no login. A API começa com um banco novo; se um dia reaproveitar um banco antigo, apague a coleção `users` antes de subir.
 
 ## Migração de índices (`src/migrations/`)
 

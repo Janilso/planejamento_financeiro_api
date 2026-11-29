@@ -14,7 +14,7 @@ sequenceDiagram
     Google-->>App: idToken
     App->>API: POST /auth/login { googleToken: idToken }
     API->>Google: verifyIdToken (aud = GOOGLE_CLIENT_ID)
-    API->>DB: cria ou atualiza o usuário pelo e-mail
+    API->>DB: cria ou atualiza o usuário pelo sub da conta Google
     API->>DB: grava sha256(refreshToken)
     API-->>App: 200 { token (1 h), refreshToken (15 dias) }
     App->>API: GET /balances (Authorization: Bearer token)
@@ -29,8 +29,10 @@ sequenceDiagram
 ## Login (`AuthService.login`)
 
 - O `idToken` é verificado com `google-auth-library`, com o `GOOGLE_CLIENT_ID` como audiência. Precisa ser o *Web client* do projeto Firebase, que é a audiência do `idToken` do app.
-- O login é recusado (401 `AuthError`) se o token for inválido, se faltar e-mail ou nome, ou se `email_verified` for `false`.
-- O usuário é criado ou atualizado pelo e-mail (`findOneAndUpdate` com `upsert`).
+- O login é recusado (401 `AuthError`) se o token for inválido, se faltar `sub`, e-mail ou nome, ou se `email_verified` for `false`.
+- O usuário é criado ou atualizado pelo **`sub`** da conta Google (`findOneAndUpdate` com `upsert`), e só `email`, `name` e `picture` são gravados do payload. O `sub` identifica a conta para sempre; o e-mail pode mudar e, em contas de empresa, passar para outra pessoa. Por isso:
+  - quem troca o e-mail da conta Google continua o mesmo usuário, e o e-mail acompanha a conta;
+  - um e-mail reaproveitado por outra conta (outro `sub`) é **outro usuário**, sem acesso aos lançamentos do anterior. O e-mail, então, não é único.
 
 ## Tokens (`src/config/token.config.ts`)
 

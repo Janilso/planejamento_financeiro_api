@@ -95,7 +95,7 @@ export const openApiSpec: OpenApiSpec = {
         tags: ['Autenticação'],
         summary: 'Entra com o idToken do Google',
         description:
-          'Verifica o `idToken` do Google (audiência = `GOOGLE_CLIENT_ID`), cria ou atualiza o usuário pelo e-mail e devolve o token de acesso (1 h) e o refresh token (15 dias). Recusa e-mail não verificado.',
+          'Verifica o `idToken` do Google (audiência = `GOOGLE_CLIENT_ID`), cria ou atualiza o usuário pela conta Google (`sub`) e devolve o token de acesso (1 h) e o refresh token (15 dias). Recusa e-mail não verificado.',
         requestBody: {
           required: true,
           ...json(ref('LoginBody'), { googleToken: '<idToken do Google>' }),
@@ -104,7 +104,7 @@ export const openApiSpec: OpenApiSpec = {
           200: { description: 'Tokens gerados', ...json(ref('Tokens')) },
           400: respRef('BadRequest'),
           401: error(
-            'idToken recusado, sem e-mail/nome ou e-mail não verificado',
+            'idToken recusado, sem sub/e-mail/nome ou e-mail não verificado',
             errorExample(401, 'AuthError', ERROR_MESSAGES.INVALID_ACCESS),
           ),
           429: respRef('TooManyRequests'),

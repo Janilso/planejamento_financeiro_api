@@ -17,11 +17,15 @@ describe('campos obrigatórios', () => {
     ]);
   });
 
-  it('usuário sem nome e e-mail não passa na validação', async () => {
+  it('usuário sem nome, e-mail e sub não passa na validação', async () => {
     const error = await new UserModel({}).validate().catch((e) => e);
 
     expect(error).toBeInstanceOf(mongoose.Error.ValidationError);
-    expect(Object.keys(error.errors).sort()).toEqual(['email', 'name']);
+    expect(Object.keys(error.errors).sort()).toEqual([
+      'email',
+      'googleSub',
+      'name',
+    ]);
   });
 });
 
@@ -39,6 +43,26 @@ describe('createdAt', () => {
 
     expect(primeiro.createdAt).toBe('2030-01-01T00:00:00.000Z');
     expect(segundo.createdAt).toBe('2030-02-01T00:00:00.000Z');
+  });
+});
+
+describe('usuário', () => {
+  const ana = { name: 'Ana', email: 'ana@exemplo.com', googleSub: 'sub-1' };
+
+  it('o sub da conta Google é único', async () => {
+    await UserModel.create(ana);
+
+    await expect(
+      UserModel.create({ ...ana, email: 'outro@exemplo.com' }),
+    ).rejects.toMatchObject({ code: 11000 });
+  });
+
+  it('o e-mail pode se repetir entre contas diferentes', async () => {
+    await UserModel.create(ana);
+
+    await expect(
+      UserModel.create({ ...ana, googleSub: 'sub-2' }),
+    ).resolves.toBeTruthy();
   });
 });
 

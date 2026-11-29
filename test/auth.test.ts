@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import type { TokenPayload } from 'google-auth-library';
 import { UserModel } from '../src/models';
-import { api, makeToken, mockGoogle } from './helpers';
+import { api, balancePayload, makeToken, mockGoogle } from './helpers';
 
 const ana = {
   email: 'ana@exemplo.com',
@@ -12,9 +13,13 @@ const ana = {
 const sha256 = (value: string) =>
   createHash('sha256').update(value).digest('hex');
 
-function loginAna() {
-  mockGoogle(ana);
+function loginAs(payload: Partial<TokenPayload>) {
+  mockGoogle(payload);
   return api.post('/auth/login').send({ googleToken: 'token-do-google' });
+}
+
+function loginAna() {
+  return loginAs(ana);
 }
 
 describe('POST /auth/login', () => {
@@ -78,6 +83,7 @@ describe('POST /auth/login', () => {
   it('login apaga o refresh token em texto puro de versões antigas', async () => {
     await UserModel.collection.insertOne({
       ...ana,
+      googleSub: '1',
       refreshToken: 'token-antigo-em-texto-puro',
     });
 
@@ -89,11 +95,73 @@ describe('POST /auth/login', () => {
     expect(user).not.toHaveProperty('refreshToken');
   });
 
-  it('login repetido com o mesmo e-mail não duplica o usuário', async () => {
+  it('login repetido com o mesmo sub não duplica o usuário', async () => {
     await loginAna();
     await loginAna();
 
     expect(await UserModel.countDocuments()).toBe(1);
+  });
+
+  it('grava o sub da conta Google', async () => {
+    await loginAs({ ...ana, sub: 'sub-da-ana' });
+
+    const user = await UserModel.findOne().lean();
+    expect(user?.googleSub).toBe('sub-da-ana');
+  });
+
+  it('o mesmo sub com e-mail novo continua no mesmo usuário e atualiza o e-mail', async () => {
+    const primeiro = await loginAs({ ...ana, sub: 'sub-da-ana' });
+    await api
+      .post('/balances')
+      .set('Authorization', `Bearer ${primeiro.body.token}`)
+      .send(balancePayload());
+
+    const segundo = await loginAs({
+      ...ana,
+      email: 'ana.nova@exemplo.com',
+      sub: 'sub-da-ana',
+    });
+
+    expect(await UserModel.countDocuments()).toBe(1);
+    expect(await UserModel.findOne().lean()).toMatchObject({
+      email: 'ana.nova@exemplo.com',
+      googleSub: 'sub-da-ana',
+    });
+    const lista = await api
+      .get('/balances')
+      .set('Authorization', `Bearer ${segundo.body.token}`);
+    expect(Object.keys(lista.body)).toEqual(['JAN/26']);
+  });
+
+  it('o mesmo e-mail com outro sub é outro usuário e não vê os lançamentos do primeiro', async () => {
+    const dono = await loginAs({ ...ana, sub: 'sub-do-dono' });
+    await api
+      .post('/balances')
+      .set('Authorization', `Bearer ${dono.body.token}`)
+      .send(balancePayload());
+
+    // Conta recriada com o mesmo e-mail: o Google dá um sub novo.
+    const novo = await loginAs({ ...ana, sub: 'sub-da-conta-nova' });
+
+    expect(novo.status).toBe(200);
+    expect(await UserModel.countDocuments()).toBe(2);
+    const lista = await api
+      .get('/balances')
+      .set('Authorization', `Bearer ${novo.body.token}`);
+    expect(lista.body).toEqual({});
+  });
+
+  it('payload sem sub responde 401 e não grava usuário', async () => {
+    const res = await loginAs({ ...ana, sub: undefined });
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({
+      name: 'AuthError',
+      code: 401,
+      message: 'Acesso não autorizado',
+      errors: [],
+    });
+    expect(await UserModel.countDocuments()).toBe(0);
   });
 
   it('payload sem e-mail responde 401 e não grava usuário', async () => {

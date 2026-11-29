@@ -22,8 +22,9 @@ class AuthService {
   async login(googleToken: string) {
     const dataUser = await this.validateGoogleToken(googleToken);
     // O upsert não roda os validators do model: sem esta checagem, o usuário
-    // seria gravado sem e-mail ou sem nome.
+    // seria gravado sem sub, e-mail ou nome.
     if (
+      !dataUser?.sub ||
       !dataUser?.email ||
       !dataUser?.name ||
       dataUser.email_verified === false
@@ -122,9 +123,17 @@ class AuthService {
 
   private async saveOrCreateUser(user: TokenPayload | undefined) {
     try {
+      // Pelo sub, não pelo e-mail: quem troca o e-mail da conta continua o
+      // mesmo usuário, e um e-mail reaproveitado não herda a conta de ninguém.
       const userCreated = await this.userModel.findOneAndUpdate(
-        { email: user?.email },
-        { $set: user },
+        { googleSub: user?.sub },
+        {
+          $set: {
+            email: user?.email,
+            name: user?.name,
+            picture: user?.picture,
+          },
+        },
         { upsert: true, returnDocument: 'after' },
       );
 
