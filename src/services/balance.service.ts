@@ -39,9 +39,8 @@ class BalanceService {
       const balancesLean = await this.balanceModel
         .find({ userId })
         .lean<BalanceLean[]>();
-      const balances = balancesLean.reduce<GetBalancesType[]>(
-        (acc, balance) => [...acc, ...this.factoryGetBalanceResponse(balance)],
-        [],
+      const balances = balancesLean.flatMap((balance) =>
+        this.factoryGetBalanceResponse(balance),
       );
       const response = this.generateListInstallmentsByUser(balances);
       return response;
@@ -251,27 +250,20 @@ class BalanceService {
     return [];
   }
 
+  // Agrupa por mês numa passada só. Copiar o acumulador a cada item (spread
+  // dentro do reduce) custava o tamanho do mapa de meses por item: com os
+  // meses espalhados, 30 mil itens travavam a API por 8 segundos.
   private generateListInstallmentsByUser(
     balances: GetBalancesType[],
   ): GetBalanceResponse {
-    return balances.reduce<GetBalanceResponse>((acc, balance) => {
+    const response: GetBalanceResponse = {};
+    for (const balance of balances) {
       const monthYear = dateToMonthYear(balance.date).toLocaleUpperCase();
-
-      const accGains = acc[monthYear]?.gains ?? [];
-      const accExpenses = acc[monthYear]?.expenses ?? [];
-
-      return {
-        ...acc,
-        [monthYear]: {
-          ...acc[monthYear],
-          gains: balance.type === 'gains' ? [...accGains, balance] : accGains,
-          expenses:
-            balance.type === 'expenses'
-              ? [...accExpenses, balance]
-              : accExpenses,
-        },
-      };
-    }, {});
+      const month = (response[monthYear] ??= { gains: [], expenses: [] });
+      if (balance.type === 'gains') month.gains.push(balance);
+      if (balance.type === 'expenses') month.expenses.push(balance);
+    }
+    return response;
   }
 
   private factoryGetBalanceResponse(balance: BalanceLean): GetBalancesType[] {

@@ -28,6 +28,7 @@ Vitest + supertest, com um **MongoDB em memória** (`mongodb-memory-server`). A 
 | `balances.test.ts` | Criação, parcelas, centavos, fuso, agrupamento, nome único |
 | `compression.test.ts` | Resposta em gzip com `Accept-Encoding: gzip` e sem compressão com `identity` |
 | `balances-edit.test.ts` | Edição, realizado por parcela, exclusões, `totalValue` |
+| `dateToMonthYear.test.ts` | Chave do mês no fuso de São Paulo, inclusive no antigo horário de verão |
 | `errors.test.ts` | JSON malformado e rota inexistente |
 | `environment.test.ts` | Validação das variáveis e padrões |
 | `mapErrorMongo.test.ts` | Tradução dos erros do Mongoose |
@@ -49,15 +50,15 @@ npm run perf
 - Nunca usa o `.env` nem o Atlas: o `MONGO_URI` vem do mesmo `mongodb-memory-server` da suíte.
 - Os números dependem da máquina: use-os para comparar antes e depois de uma mudança, na mesma máquina.
 
-Linha de base de 2026-11-27 (notebook, sem gzip, dados sintéticos):
+Linha de base de 2026-11-28 (notebook, dados sintéticos), depois da reescrita do agrupamento:
 
-| Volume | Itens | Mediana | p90 | Resposta | Estimativa com gzip | Resultado |
+| Volume | Itens | Mediana | p90 | Resposta | Rede com gzip | Resultado |
 |---|---|---|---|---|---|---|
-| leve | 504 | 10 ms | 12 ms | 98 KB | 7 KB | ✅ |
-| pesado | 3.724 | 66 ms | 69 ms | 724 KB | 53 KB | ❌ (rede) |
-| extremo | 8.400 | 183 ms | 227 ms | 1.632 KB | 113 KB | ❌ (rede, mesmo com gzip) |
+| leve | 504 | 7 ms | 9 ms | 98 KB | 7 KB | ✅ |
+| pesado | 3.724 | 26 ms | 32 ms | 724 KB | 53 KB | ✅ |
+| extremo | 8.400 | 55 ms | 57 ms | 1.632 KB | 114 KB | ❌ (rede; o critério é 100 KB) |
 
-Com o gzip ligado (`compression()`), pedindo `Accept-Encoding: gzip`: `leve` 7 KB ✅, `pesado` 53 KB ✅ e `extremo` 113 KB ❌ (o critério é 100 KB).
+Antes da reescrita (2026-11-27), as medianas eram 10, 66 e 183 ms.
 
 ## Padrões
 

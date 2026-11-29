@@ -24,13 +24,13 @@ Com `totalInstallments > 1`, a API gera as parcelas dentro do próprio documento
 
 ## Fuso e chave do mês
 
-O mês de cada item é calculado em `America/Sao_Paulo` (`src/utils/timeZone.ts` e `src/utils/dateToMonthYear.ts`), seja qual for o fuso do servidor. A chave é `MMM/yy` em pt-BR e maiúsculas: `NOV/26`. Um lançamento em 01/03 às 02:00 UTC (28/02 às 23h em São Paulo) fica em `FEV/26`.
+O mês de cada item é calculado em `America/Sao_Paulo` (`src/utils/timeZone.ts` e `src/utils/dateToMonthYear.ts`), seja qual for o fuso do servidor. A chave é `MMM/yy` em pt-BR e maiúsculas: `NOV/26`. Um lançamento em 01/03 às 02:00 UTC (28/02 às 23h em São Paulo) fica em `FEV/26`. A chave sai de um `Intl.DateTimeFormat` criado uma vez só: o `format` do date-fns com fuso custava ~10 µs por item, e a versão nova custa ~2 µs, com a mesma chave em toda hora de 1970 a 2105.
 
 ## Listagem (`GET /balances`)
 
 1. Busca os lançamentos do usuário.
 2. Transforma cada um em itens (`factoryGetBalanceResponse`): o à vista vira um item; o parcelado vira um item por parcela.
-3. Agrupa pela chave do mês e separa `gains` de `expenses` (`generateListInstallmentsByUser`).
+3. Agrupa pela chave do mês e separa `gains` de `expenses` (`generateListInstallmentsByUser`), numa passada só. Antes, um spread dentro do `reduce` copiava o mapa de meses a cada item, e 30 mil itens com os meses espalhados travavam a API por 8 segundos.
 
 Cada item tem o `id` do **lançamento** (o mesmo em todas as parcelas), o `value` da parcela e o `totalValue` do lançamento inteiro. O app usa o `totalValue` ao editar um parcelado.
 
