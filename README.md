@@ -51,7 +51,7 @@ O CI (`.github/workflows/ci.yml`) roda typecheck, lint, prettier, testes, build 
 
 ## Documentação
 
-- **Swagger:** com a API rodando, `http://localhost:8080/docs`; o link aparece no terminal ao subir. Para as rotas protegidas, gere um token com `npm run token:dev -- <userId>` e use o **Authorize**.
+- **Swagger:** com a API rodando fora de produção, `http://localhost:8080/docs`; o link aparece no terminal ao subir. Para as rotas protegidas, gere um token com `npm run token:dev -- <userId>` e use o **Authorize**.
 - **Documentação técnica:** [docs/README.md](docs/README.md) (arquitetura, autenticação, regras dos lançamentos, dados, erros, operação, testes e como contribuir).
 
 ## Atualização: hash do refresh token

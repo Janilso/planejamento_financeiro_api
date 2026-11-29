@@ -38,6 +38,7 @@ Vitest + supertest, com um **MongoDB em memória** (`mongodb-memory-server`). A 
 | `security.test.ts` / `rate-limit.test.ts` | Cabeçalhos do helmet / limite de login |
 | `logger.test.ts` | Token oculto nos logs |
 | `docs.test.ts` | Spec válido, cobertura das rotas, contrato das respostas, Swagger e `token:dev` |
+| `docs-production.test.ts` | Em produção, `/docs` e `/docs/openapi.json` respondem 404 e o resto da API segue no ar |
 
 ## Desempenho do GET /balances
 

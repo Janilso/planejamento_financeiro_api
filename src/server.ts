@@ -5,5 +5,7 @@ import { docsUrl } from './docs/docsUrl';
 connectDB();
 app.listen(environment.port, () => {
   console.log(`Servidor na porta ${environment.port}`);
-  console.log(`Swagger: ${docsUrl(environment.port)}`);
+  if (environment.nodeEnv !== 'production') {
+    console.log(`Swagger: ${docsUrl(environment.port)}`);
+  }
 });

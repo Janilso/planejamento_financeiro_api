@@ -34,7 +34,7 @@ O `.env` nunca é versionado. Nos testes, o `vitest.config.mts` define todas as 
 
 ## Swagger
 
-- Sempre ligado: tela em `/docs` e spec em `/docs/openapi.json` (`src/docs/docs.route.ts`).
+- Ligado fora de produção: tela em `/docs` e spec em `/docs/openapi.json` (`src/docs/docs.route.ts`). Com `NODE_ENV=production`, as duas rotas não existem e respondem 404, e o link some do terminal. O `token:dev` também se recusa a rodar em produção.
 - Ao subir, o terminal mostra o link:
 
   ```
