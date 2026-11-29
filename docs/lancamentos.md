@@ -6,7 +6,7 @@ As regras ficam em `src/services/balance.service.ts` (`BalanceService`) e a vali
 
 | Campo | Regra |
 |---|---|
-| `name` | Obrigatório; espaços nas pontas são removidos; **único por usuário** |
+| `name` | Obrigatório; espaços nas pontas são removidos; **até 30 caracteres** (o limite do formulário do app); **único por usuário** |
 | `value` | Reais, no mínimo 0,01 e no máximo 2 casas decimais. Em parcelado, é o **valor total** |
 | `type` | `gains` (ganho) ou `expenses` (gasto) |
 | `installment` | Inteiro ≥ 1 (na criação, sempre 1) |
@@ -34,6 +34,15 @@ O mês de cada item é calculado em `America/Sao_Paulo` (`src/utils/timeZone.ts`
 
 Cada item tem o `id` do **lançamento** (o mesmo em todas as parcelas), o `value` da parcela e o `totalValue` do lançamento inteiro. O app usa o `totalValue` ao editar um parcelado.
 
+## Teto de itens por usuário
+
+Cada usuário tem no máximo **20.000 itens** (`MAX_ITEMS_PER_USER`, em `src/utils/limits.ts`). Cada parcela conta como um item, porque é assim que o `GET /balances` cresce.
+
+- Um `POST` ou `PATCH` que passaria do teto responde **422 `LimitError`** e não grava nada.
+- Um `PATCH` que não acrescenta itens (mudar o nome, por exemplo) passa mesmo no teto.
+- O teto existe porque o `GET /balances` monta a resposta inteira de uma vez e, enquanto isso, a API não atende mais ninguém. No teto, o pior caso trava o event loop por ~130 ms (`test/perf/pior-caso.perf.ts`).
+- Contar e gravar não é atômico: requisições simultâneas podem passar um pouco do teto.
+
 ## Edição (`PATCH /balances/:id`, `BalanceService.update`)
 
 Só os campos enviados mudam. O lançamento precisa ser do usuário (senão, 404).
@@ -45,6 +54,7 @@ Só os campos enviados mudam. O lançamento precisa ser do usuário (senão, 404
 | Ficou com 0 ou 1 parcela | Vira à vista: `listInstallments` vazia; o `realized` herda o da parcela 1, se não vier no corpo |
 | À vista virando parcelado | As parcelas herdam o `realized` do lançamento |
 | `realized` num parcelado | **Recusado com 400**: o realizado de parcelado é por parcela |
+| A edição passaria do teto de itens | **Recusada com 422** (`LimitError`); nada muda |
 
 O `updatedAt` é gravado a cada edição.
 

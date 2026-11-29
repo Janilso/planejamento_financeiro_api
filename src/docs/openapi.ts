@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AuthSchema, BalanceSchema } from '../schemas';
-import { ERROR_MESSAGES } from '../utils';
+import { ERROR_MESSAGES, MAX_ITEMS_PER_USER } from '../utils';
 import { zodToSchema } from './zodToSchema';
 
 type Operation = Record<string, unknown> & {
@@ -207,6 +207,7 @@ export const openApiSpec: OpenApiSpec = {
           401: respRef('Unauthorized'),
           403: respRef('Forbidden'),
           409: respRef('Conflict'),
+          422: respRef('ItemLimit'),
           429: respRef('TooManyRequests'),
         },
       },
@@ -233,6 +234,7 @@ export const openApiSpec: OpenApiSpec = {
           403: respRef('Forbidden'),
           404: respRef('BalanceNotFound'),
           409: respRef('Conflict'),
+          422: respRef('ItemLimit'),
           429: respRef('TooManyRequests'),
         },
       },
@@ -323,6 +325,7 @@ export const openApiSpec: OpenApiSpec = {
               'DatabaseError',
               'NotFoundError',
               'RateLimitError',
+              'LimitError',
             ],
           },
           code: { type: 'integer' },
@@ -475,6 +478,10 @@ export const openApiSpec: OpenApiSpec = {
       Conflict: error(
         'Nome já usado pelo mesmo usuário',
         errorExample(409, 'DatabaseError', ERROR_MESSAGES.DUPLICATE_KEY),
+      ),
+      ItemLimit: error(
+        `Passaria do teto de ${MAX_ITEMS_PER_USER.toLocaleString('pt-BR')} itens por usuário (cada parcela conta como um)`,
+        errorExample(422, 'LimitError', ERROR_MESSAGES.ITEM_LIMIT),
       ),
       TooManyRequests: error(
         'Limite de requisições por IP atingido',

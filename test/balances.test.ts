@@ -183,6 +183,22 @@ describe('nome do lançamento', () => {
       { field: 'name', message: 'Parâmetro obrigatório.' },
     ]);
   });
+
+  it('aceita nome de 30 caracteres, sem contar os espaços das pontas', async () => {
+    const res = await createBalance(tokenA, { name: `  ${'a'.repeat(30)} ` });
+
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe('a'.repeat(30));
+  });
+
+  it('recusa nome com mais de 30 caracteres', async () => {
+    const res = await createBalance(tokenA, { name: 'a'.repeat(31) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([
+      { field: 'name', message: 'Nome deve ter no máximo 30 caracteres.' },
+    ]);
+  });
 });
 
 describe('contrato do POST /balances', () => {

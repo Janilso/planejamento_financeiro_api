@@ -30,7 +30,7 @@ src/
 ├── docs/            spec OpenAPI, conversor zod → JSON Schema e a rota /docs
 ├── migrations/      migração de índices de balances (CLI com dry-run)
 ├── scripts/         token:dev
-└── utils/           mensagens de erro, fuso e chave do mês
+└── utils/           mensagens de erro, fuso, chave do mês e teto de itens
 ```
 
 `server.ts` fica separado de `app.ts` para os testes usarem o app sem abrir porta nem conectar no banco real.

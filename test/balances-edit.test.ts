@@ -136,6 +136,21 @@ describe('PATCH /balances/:id', () => {
 
     expect(res.status).toBe(409);
   });
+
+  it('PATCH recusa nome com mais de 30 caracteres', async () => {
+    const { _id } = await create(tokenA);
+
+    const res = await api
+      .patch(`/balances/${_id}`)
+      .set('Authorization', tokenA)
+      .send({ name: 'a'.repeat(31) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([
+      { field: 'name', message: 'Nome deve ter no máximo 30 caracteres.' },
+    ]);
+    expect(await itemsOf(tokenA, 'Aluguel')).toHaveLength(1);
+  });
 });
 
 describe('PATCH /balances/:id/installments/:installment', () => {

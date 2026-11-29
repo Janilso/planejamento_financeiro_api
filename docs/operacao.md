@@ -25,6 +25,7 @@ O `.env` nunca é versionado. Nos testes, o `vitest.config.mts` define todas as 
 - **Limite de requisições** (`src/middlewares/rateLimit.middleware.ts`): janela de 15 minutos por IP; um limite para `/auth` e outro para o resto. A resposta é 429 `RateLimitError`, com os cabeçalhos `RateLimit` (draft-8).
 - **`TRUST_PROXY`:** atrás de um proxy ou balanceador, use o número de proxies (normalmente 1). Com 0, o limite conta o IP do proxy, e todos os usuários dividem o mesmo limite.
 - **Refresh token** guardado só como hash; veja [Autenticação](autenticacao.md).
+- **Abuso de recursos:** nome com até 30 caracteres e teto de 20.000 itens por usuário (422 `LimitError`), para um usuário não conseguir encher o banco nem travar a API com um `GET /balances` gigante. Veja [Lançamentos](lancamentos.md).
 
 ## Logs
 
