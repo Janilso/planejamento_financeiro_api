@@ -11,6 +11,7 @@ Os models ficam em `src/models/`. A conexão usa `MONGO_URI` (`src/config/databa
 | `email` | string | Obrigatório, do Google. **Não é único**: acompanha a conta e pode se repetir entre contas diferentes |
 | `picture` | string | Foto do Google |
 | `refreshTokenHash` | string | sha256 do refresh token atual; vazio = sem sessão |
+| `previousRefreshTokenHash` | string | sha256 do refresh token que acabou de ser trocado; se ele voltar, a sessão é revogada (veja [Autenticação](autenticacao.md)) |
 
 ## Coleção `balances` (`BalanceModel`)
 

@@ -49,10 +49,13 @@ sequenceDiagram
 ## Refresh e revogação (`AuthService.refresh` e `logout`)
 
 - O banco guarda **só o hash sha256** do refresh token atual (`users.refreshTokenHash`), nunca o token. Um vazamento do banco não entrega sessões válidas.
-- **Rotação:** cada refresh devolve um par novo, e o refresh antigo deixa de valer (o hash é trocado).
-- **Refresh que está no banco mas falha na verificação** (assinatura, validade ou dono errados) **revoga** a sessão: o hash é apagado. Um refresh que não está no banco só recebe 401.
-- **Logout** apaga o hash. Depois dele, o refresh antigo responde 401.
-- Toda gravação passa por `saveRefreshToken`, que também remove o campo `refreshToken` em texto puro de versões antigas (`$unset` com `strict: false`).
+- **Rotação:** cada refresh devolve um par novo, e o refresh antigo deixa de valer. A troca é condicional (`rotateRefreshToken`): só acontece se o hash atual ainda for o apresentado, e o hash do token trocado vai para `users.previousRefreshTokenHash`.
+- **Reuso:** se o refresh token que acabou de ser trocado voltar, ele pode ter sido roubado e usado antes do dono. A API **revoga a sessão inteira** (apaga os dois hashes) e responde 401; só um novo login entra de novo. O mesmo vale para duas renovações simultâneas com o mesmo token: só uma passa, e a outra derruba a sessão. Só o token imediatamente anterior é rastreado; um mais antigo recebe só 401.
+- **Troca aceita:** se a resposta de um refresh se perder na rede e o app reenviar o token antigo, o usuário é deslogado e precisa entrar de novo. O `QueuedInterceptor` do app já evita dois refreshes simultâneos.
+- **`jti`:** cada refresh token leva um `jti` aleatório. Sem ele, dois tokens do mesmo usuário no mesmo segundo sairiam idênticos, e a troca não distinguiria o novo do anterior.
+- **Refresh que está no banco mas falha na verificação** (assinatura, validade ou dono errados) **revoga** a sessão: os hashes são apagados. Um refresh que não está no banco só recebe 401.
+- **Logout** apaga os dois hashes. Depois dele, o refresh antigo responde 401. Um **novo login** também apaga o hash anterior: um token velho não derruba a sessão nova.
+- As gravações de login, logout e revogação passam por `saveRefreshToken`, que também remove o campo `refreshToken` em texto puro de versões antigas (`$unset` com `strict: false`).
 
 ## Proteções
 

@@ -9,6 +9,9 @@ export type UserType = {
   picture: string;
   // sha256 do refresh token atual; o token em si nunca é gravado.
   refreshTokenHash: string;
+  // sha256 do refresh token que acabou de ser trocado. Se ele voltar, o token
+  // pode ter sido roubado: a sessão é revogada.
+  previousRefreshTokenHash: string;
 };
 
 export interface UserDocument extends UserType, Document {}
@@ -19,6 +22,7 @@ const UserSchema = new Schema({
   email: { type: String, required: true },
   picture: String,
   refreshTokenHash: String,
+  previousRefreshTokenHash: String,
 });
 
 export const UserModel = mongoose.model<UserDocument>('User', UserSchema);

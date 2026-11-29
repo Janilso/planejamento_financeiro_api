@@ -22,6 +22,19 @@ function loginAna() {
   return loginAs(ana);
 }
 
+function refreshWith(refreshToken: string) {
+  return api.post('/auth/refresh').send({ refreshToken });
+}
+
+// Os hashes da sessão, direto no banco.
+async function sessionHashes() {
+  const user = await UserModel.collection.findOne({ email: ana.email });
+  return {
+    current: user?.refreshTokenHash,
+    previous: user?.previousRefreshTokenHash,
+  };
+}
+
 describe('POST /auth/login', () => {
   it('sem googleToken responde 400', async () => {
     const res = await api.post('/auth/login').send({});
@@ -216,6 +229,79 @@ describe('POST /auth/refresh', () => {
     const user = await UserModel.findOne({ email: 'ana@exemplo.com' }).lean();
     expect(user?.refreshTokenHash).toBe(sha256(res.body.refreshToken));
   });
+
+  describe('rotação e reuso', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('refresh em sequência gera um token novo a cada vez, mesmo no mesmo segundo', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] }); // relógio parado: sem o jti, os tokens sairiam iguais
+      vi.setSystemTime(new Date('2026-06-01T12:00:00.000Z'));
+      const { body: login } = await loginAna();
+
+      const segundo = await refreshWith(login.refreshToken);
+      const terceiro = await refreshWith(segundo.body.refreshToken);
+
+      expect(segundo.status).toBe(200);
+      expect(terceiro.status).toBe(200);
+      expect(
+        new Set([
+          login.refreshToken,
+          segundo.body.refreshToken,
+          terceiro.body.refreshToken,
+        ]).size,
+      ).toBe(3);
+    });
+
+    it('reusar o refresh token antigo responde 401 e derruba o novo', async () => {
+      const { body: login } = await loginAna();
+      const trocado = await refreshWith(login.refreshToken);
+
+      const reuso = await refreshWith(login.refreshToken);
+      const novo = await refreshWith(trocado.body.refreshToken);
+
+      expect(trocado.status).toBe(200);
+      expect(reuso.status).toBe(401);
+      expect(reuso.body.message).toBe('Refresh token inválido ou expirado');
+      expect(novo.status).toBe(401);
+      expect(await sessionHashes()).toEqual({ current: '', previous: '' });
+    });
+
+    it('duas renovações simultâneas com o mesmo token: só uma passa', async () => {
+      const { body: login } = await loginAna();
+
+      const respostas = await Promise.all([
+        refreshWith(login.refreshToken),
+        refreshWith(login.refreshToken),
+      ]);
+
+      expect(respostas.map((r) => r.status).sort()).toEqual([200, 401]);
+    });
+
+    it('um refresh token vencido responde 401 e revoga a sessão', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const { body: login } = await loginAna();
+
+      vi.setSystemTime(Date.now() + 16 * 24 * 60 * 60 * 1000);
+      const res = await refreshWith(login.refreshToken);
+
+      expect(res.status).toBe(401);
+      expect(await sessionHashes()).toEqual({ current: '', previous: '' });
+    });
+
+    it('um novo login apaga o hash anterior: um token velho não derruba a sessão nova', async () => {
+      const { body: primeiro } = await loginAna();
+      await refreshWith(primeiro.refreshToken);
+      const { body: novoLogin } = await loginAna();
+
+      const velho = await refreshWith(primeiro.refreshToken);
+      const sessaoNova = await refreshWith(novoLogin.refreshToken);
+
+      expect(velho.status).toBe(401);
+      expect(sessaoNova.status).toBe(200);
+    });
+  });
 });
 
 describe('contrato de autenticação', () => {
@@ -288,6 +374,18 @@ describe('POST /auth/logout', () => {
 
     expect(logout.status).toBe(204);
     expect(refresh.status).toBe(401);
+  });
+
+  it('logout apaga o hash atual e o anterior', async () => {
+    const { body } = await loginAna();
+    const trocado = await refreshWith(body.refreshToken);
+    expect((await sessionHashes()).previous).toBe(sha256(body.refreshToken));
+
+    await api
+      .post('/auth/logout')
+      .set('Authorization', `Bearer ${trocado.body.token}`);
+
+    expect(await sessionHashes()).toEqual({ current: '', previous: '' });
   });
 
   it('logout sem token responde 401', async () => {

@@ -116,7 +116,7 @@ export const openApiSpec: OpenApiSpec = {
         tags: ['Autenticação'],
         summary: 'Troca o refresh token por tokens novos',
         description:
-          'O refresh token é de uso único: a resposta traz um par novo e o antigo deixa de valer. Um refresh inválido também revoga a sessão.',
+          'O refresh token é de uso único: a resposta traz um par novo e o antigo deixa de valer. Um refresh inválido também revoga a sessão, e reusar um refresh token que já foi trocado (possível roubo) derruba a sessão inteira: só um novo login entra de novo.',
         requestBody: {
           required: true,
           ...json(ref('RefreshBody'), { refreshToken: '<refresh token>' }),
